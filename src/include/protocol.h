@@ -3,6 +3,8 @@
 
 #include <stdint.h>
 
+#define MESSAGE_SIZE 26
+
 typedef enum message_type{
     MSG_CREATE,
     MSG_REMOVE,
@@ -31,5 +33,17 @@ typedef struct message{
     response_status status;
     uint64_t result;
 } message;
+
+int message_serialize(
+    const message *msg,
+    uint8_t *buffer,
+    size_t capacity
+);
+
+int message_deserialize(
+    message *msg,
+    const uint8_t *buffer,
+    size_t size
+);
 
 #endif

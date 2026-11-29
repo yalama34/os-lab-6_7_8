@@ -2,6 +2,7 @@
 #define MESSAGING_H
 
 #include <stddef.h>
+#include <stdbool.h>
 
 typedef struct msg_context msg_context;
 typedef struct msg_channel msg_channel;

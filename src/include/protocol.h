@@ -1,0 +1,35 @@
+#ifndef PROTOCOL_H
+#define PROTOCOL_H
+
+#include <stdint.h>
+
+typedef enum message_type{
+    MSG_CREATE,
+    MSG_REMOVE,
+    MSG_START,
+    MSG_STOP,
+    MSG_TIME,
+    MSG_PING,
+    MSG_SHUTDOWN,
+} message_type;
+
+typedef enum response_status{
+    STATUS_OK,
+    STATUS_NOT_FOUND,
+    STATUS_ALREADY_EXISTS,
+    STATUS_UNAVAILABLE,
+    STATUS_ERROR,
+} response_status;
+
+typedef struct message{
+    uint64_t request_id;
+    message_type type;
+
+    int target_id;
+    int new_node_id;
+
+    response_status status;
+    uint64_t result;
+} message;
+
+#endif

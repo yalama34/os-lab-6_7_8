@@ -1,6 +1,9 @@
+#define _POSIX_C_SOURCE 200809L
+
 #include "os_api.h"
 
 #include <stdlib.h>
+#include <stdio.h>
 #include <time.h>
 #include <pthread.h>
 #include <spawn.h>
@@ -10,6 +13,8 @@
 #include <unistd.h>
 #include <errno.h>
 
+extern char **environ;
+
 struct os_process{
     pid_t pid;
 };
@@ -18,32 +23,37 @@ struct os_thread{
     pthread_t thread;
 };
 
-int os_process_create(os_process **process, const char *path, char *const argv[]) {
-    if (process == NULL || path == NULL || argv == NULL) {
+int os_process_create(os_process **process, const char *path, char *const argv[]){
+    if (process == NULL || path == NULL || argv == NULL){
         return -1;
     }
+
     *process = NULL;
-    os_process *new_process = malloc(sizeof(process));
-    
-    if (os_process == NULL) {
+    os_process *new_process = malloc(sizeof(*new_process));
+    if (new_process == NULL){
         perror("Allocation error");
         return -1;
     }
 
-    pid_t pid = fork();
+    int err = posix_spawn(
+        &new_process->pid,
+        path,
+        NULL,
+        NULL,
+        argv,
+        environ
+    );
 
-    if (pid < 0) {
-        perror("Fork failed");
+    if (err != 0){
+        errno = err;
+        perror("posix_spawn");
+        free(new_process);
         return -1;
-    } else if (pid > 0) {
-        new_process->pid = pid;
-        *process = new_process;
-        return 0;
-    } else {
-        execpv(path, argv);
-        perror("execpv");
-        _exit(127);
     }
+
+    *process = new_process;
+
+    return 0;
 }
 
 int os_process_terminate(os_process *process) {
@@ -57,21 +67,23 @@ int os_process_terminate(os_process *process) {
     return 0;
 }
 
-int os_process_wait(os_process *process) {
-    if (process == NULL) {
+int os_process_wait(os_process *process){
+    if (process == NULL){
         return -1;
     }
-    int status;
-    pid_t result = waitpid(process->pid, &status, 0);
-    if (result != process->pid) {
+
+    pid_t result;
+
+    do{
+        result = waitpid(process->pid, NULL, 0);
+    } while (result == -1 && errno == EINTR);
+
+    if (result == -1){
         perror("waitpid");
         return -1;
-    } else {
-        if (!WIFEXITED(status)) {
-            return -1;
-        }
-        return status;
     }
+
+    return 0;
 }
 
 uint64_t os_process_get_pid(const os_process *process) {

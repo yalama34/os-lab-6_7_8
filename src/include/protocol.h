@@ -3,6 +3,8 @@
 
 #include <stdint.h>
 
+#define MESSAGE_SIZE 26
+
 typedef enum message_type{
     MSG_CREATE,
     MSG_REMOVE,

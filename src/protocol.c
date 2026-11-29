@@ -40,7 +40,7 @@ int message_serialize(const message *msg, uint8_t *buffer, size_t capacity) {
 }
 
 int message_deserialize(message *msg, const uint8_t *buffer, size_t size) {
-    if (msg == NULL || buffer == NULL || size != MESSAGE_WIRE_SIZE) {
+    if (msg == NULL || buffer == NULL || size != MESSAGE_SIZE) {
         return -1;
     }
 

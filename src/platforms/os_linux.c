@@ -85,3 +85,65 @@ void os_process_destroy(os_process *process) {
     free(process);
     return;
 }
+
+int os_thread_create(os_thread **thread, thread_function function, void *arg){
+    if (thread == NULL || function == NULL){
+        return -1;
+    }
+
+    *thread = NULL;
+
+    os_thread *new_thread = malloc(sizeof(*new_thread));
+
+    if (new_thread == NULL){
+        perror("Allocation error");
+        return -1;
+    }
+
+    int err = pthread_create(
+        &new_thread->thread,
+        NULL,
+        function,
+        arg
+    );
+
+    if (err != 0){
+        errno = err;
+        perror("pthread_create");
+        free(new_thread);
+        return -1;
+    }
+
+    *thread = new_thread;
+    return 0;
+}
+
+int os_thread_join(os_thread *thread) {
+    if (thread == NULL) {
+        return -1;
+    }
+    if (pthread_join(thread->thread, NULL) != 0) {
+        return -1;
+    }
+    return 0;
+} 
+
+void os_thread_destroy(os_thread *thread) {
+    if (thread == NULL) {
+        return;
+    } 
+    free(thread);
+    return;
+}
+
+uint64_t os_monotonic_ms(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+
+    if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0){
+        perror("clock_gettime");
+        return UINT64_MAX;
+    }
+
+    return (uint64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+}

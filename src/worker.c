@@ -39,40 +39,62 @@ static int worker_handle_request(worker *w, message *msg) {
         }
     } else {
         switch (msg->type) {
-            case MSG_CREATE:
-                if (w->child_id != -1 || w->base.downstream != NULL) {
-                    msg->status = w->child_id == msg->new_node_id ? STATUS_ALREADY_EXISTS : STATUS_ERROR;
+            case MSG_CREATE: {
+                int child_id = msg->new_node_id;
+
+                if (child_id == -1) {
+                    if (w->base.downstream != NULL) {
+                        msg_channel_destroy(w->base.downstream);
+                        w->base.downstream = NULL;
+                    }
+
+                    w->child_id = -1;
+                    msg->status = STATUS_OK;
                     break;
                 }
-                if (msg->new_node_id < 0 || msg->new_node_id > MAX_NODE_ID) {
+
+                if (child_id < 0 || child_id > MAX_NODE_ID ||
+                    child_id == w->base.id) {
                     msg->status = STATUS_ERROR;
                     break;
                 }
-                if (msg_channel_create(w->context, CHANNEL_CLIENT, &w->base.downstream) != 0) {
-                    msg->status = STATUS_ERROR;
+
+                if (child_id == w->child_id && w->base.downstream != NULL) {
+                    msg->status = STATUS_OK;
                     break;
-                }  
+                }
 
                 char address[ADDRESS_SIZE];
 
-                if (get_tcp_address(msg->new_node_id, address, sizeof(address)) != 0) {
-                    msg_channel_destroy(w->base.downstream);
-                    w->base.downstream = NULL;
+                if (get_tcp_address(child_id, address, sizeof(address)) != 0) {
                     msg->status = STATUS_ERROR;
                     break;
                 }
-                
-                if (msg_connect(w->base.downstream, address) != 0) {
-                    msg_channel_destroy(w->base.downstream);
-                    w->base.downstream = NULL;
-                    return -1;
-                }
-                
-                w->child_id = msg->new_node_id;
 
+                msg_channel *channel = NULL;
+
+                if (msg_channel_create(w->context, CHANNEL_CLIENT, &channel) != 0) {
+                    msg->status = STATUS_ERROR;
+                    break;
+                }
+
+                if (msg_connect(channel, address) != 0) {
+                    msg_channel_destroy(channel);
+                    msg->status = STATUS_ERROR;
+                    break;
+                }
+
+                if (w->base.downstream != NULL) {
+                    msg_channel_destroy(w->base.downstream);
+                }
+
+                w->base.downstream = channel;
+                w->child_id = child_id;
                 msg->status = STATUS_OK;
 
                 break;
+            }
+
             case MSG_REMOVE:
                 msg->status = STATUS_OK;
                 w->running = false;

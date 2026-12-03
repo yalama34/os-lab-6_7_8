@@ -18,6 +18,8 @@ int topology_create(topology **t);
 int topology_add(topology *t, node_info info);
 int topology_remove(topology *t, int id);
 
+int topology_set_parent(topology *t, int id, int parent_id);
+
 node_info *topology_find(topology *t, int id);
 node_info *topology_find_child(topology *t, int id);
 

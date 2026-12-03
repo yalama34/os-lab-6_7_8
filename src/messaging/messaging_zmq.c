@@ -143,20 +143,32 @@ msg_status msg_receive(msg_channel *channel, void *data, size_t capacity, size_t
     if (channel == NULL || data == NULL || capacity > INT_MAX || received == NULL) {
         return MSG_ERROR;
     }
+
+    *received = 0;
+
     int result = zmq_recv(
         channel->socket,
         data,
         capacity,
         ZMQ_DONTWAIT
     );
+
     if (result == -1) {
         int err = zmq_errno();
+
         if (err == EAGAIN) {
             return MSG_WOULD_BLOCK;
         }
-        return MSG_ERROR; 
+
+        return MSG_ERROR;
     }
-    
+
+    if ((size_t)result > capacity) {
+        return MSG_ERROR;
+    }
+
+    *received = (size_t)result;
+
     return MSG_SUCCESS;
 }
 

@@ -1,5 +1,7 @@
 #include "address.h"
 
+#include <stdio.h>
+
 int get_tcp_address(int id, char *address, size_t capacity) {
     if (address == NULL || capacity == 0 ||
         id < 0 || id > MAX_NODE_ID) {
@@ -29,7 +31,7 @@ int get_inproc_address(int id, char *address, size_t capacity) {
     int result = snprintf(
         address,
         capacity,
-        "inproc://branch_&d",
+        "inproc://branch_%d",
         id
     );
 

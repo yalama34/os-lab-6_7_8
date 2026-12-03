@@ -89,6 +89,22 @@ int topology_remove(topology *t, int id) {
     return -1;
 }
 
+int topology_set_parent(topology *t, int id, int parent_id) {
+    if (t == NULL) {
+        return -1;
+    }
+
+    node_info *info = topology_find(t, id);
+
+    if (info == NULL) {
+        return -1;
+    }
+
+    info->parent_id = parent_id;
+
+    return 0;
+}
+
 node_info *topology_find(topology *t, int id) {
     if (t == NULL) {
         return NULL;

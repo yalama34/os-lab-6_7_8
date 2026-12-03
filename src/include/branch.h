@@ -3,7 +3,6 @@
 
 #include "messaging.h"
 
-#define REQUEST_TIMEOUT_MS 5000
 #define POLL_TIMEOUT_MS 100
 
 typedef struct branch branch;

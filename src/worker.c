@@ -20,6 +20,11 @@ struct worker {
     bool running;
 };
 
+static int worker_handle_response(worker *w, message *msg) {
+    return node_send_upstream(&w->base, msg) == MSG_SUCCESS
+        ? 0 : -1;
+}
+
 static int worker_handle_request(worker *w, message *msg) {
     if (msg->target_id != w->base.id) {
         if (w->base.downstream != NULL) {
@@ -197,7 +202,7 @@ int worker_run(worker *w) {
     msg_event events[2];
 
     while (w->running) {
-        size_t count;
+        size_t count = 0;
         events[count++] = (msg_event){
             .channel = w->base.upstream,
             .readable = true,

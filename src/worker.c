@@ -2,14 +2,11 @@
 #include "node.h"
 #include "timer.h"
 #include "os_api.h"
+#include "address.h"
 
 #include <stdlib.h>
 #include <stdio.h>
 #include <stdbool.h>
-
-#define BASE_PORT 10000
-#define MAX_NODE_ID (65535 - BASE_PORT)
-#define ADDRESS_SIZE 64
 
 struct worker {
     node base;
@@ -22,26 +19,6 @@ struct worker {
 
     bool running;
 };
-
-static int get_tcp_address(int id, char *address, size_t capacity) {
-    if (address == NULL || capacity == 0 ||
-        id < 0 || id > MAX_NODE_ID) {
-        return -1;
-    }
-
-    int result = snprintf(
-        address,
-        capacity,
-        "tcp://127.0.0.1:%d",
-        BASE_PORT + id
-    );
-
-    if (result < 0 || (size_t)result >= capacity) {
-        return -1;
-    }
-
-    return 0;
-}
 
 static int worker_handle_request(worker *w, message *msg) {
     if (msg->target_id != w->base.id) {
